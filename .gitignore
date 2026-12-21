@@ -1,0 +1,23 @@
+# secrets and live state - never commit
+keys.json
+keys.incoming.txt
+keys.rejected.txt
+accounts.json
+harvest-state.json
+proxies.txt
+.env
+*.tmp
+*.bak-*
+
+# runtime output
+run.log
+rotator.log
+rotator.err.log
+rotator.*.log
+STATE.md
+
+# installed dependencies
+node_modules/
+
+# untouched archive material
+Overriding/

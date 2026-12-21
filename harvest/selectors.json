@@ -1,0 +1,6 @@
+{
+  "username": "#signup-username, input[name='username'], input[placeholder*='sername' i]",
+  "fingerprint": "code, [data-fingerprint], .fingerprint",
+  "savedCheckbox": "input[type='checkbox']",
+  "keyOut": "code, .api-key, [data-key]"
+}
