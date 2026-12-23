@@ -25,12 +25,46 @@ run-loop.mjs, tasks.md original unattended task loop (still usable)
 opencode.json          ready-to-copy OpenCode provider snippet for any project
 harvest/               optional key supply: harvest.mjs, signup.mjs,
                        run-harvest.ps1, selectors.json, README.md
+installer/             Windows installer source + build-installer.ps1
+dist/                  built installer (DahlRotator-Setup.exe)
+assets/                app icon (.ico + .png)
 keys.json              live pool (secret, gitignored)
 accounts.json          browser-signup accounts (secret, gitignored)
 keys.incoming.txt      ingest queue (secret, gitignored)
 ```
 
-## Quick start
+## Install on Windows
+
+Run **`dist\DahlRotator-Setup.exe`** and follow the wizard. It is a normal
+per-user Windows installer (no administrator rights required by default):
+
+- installs into `%LOCALAPPDATA%\Programs\Dahl Rotator` (folder is selectable)
+- creates a **Start Menu > Dahl Rotator** folder with Rotator, Harvester and
+  Uninstall shortcuts, plus optional Desktop shortcuts (both on by default)
+- registers **Settings > Apps > Installed apps > Dahl Rotator** with the app
+  icon and an uninstaller
+- copies keys/accounts already present in the destination folder untouched;
+  no keys or account data are bundled with the installer
+
+The installed launchers still run the first-layer dependency check, so missing
+Node.js >= 20, npm, patchright or Chromium are installed automatically on first
+launch. Uninstall from Settings, the Start Menu folder, or
+`uninstall.exe --silent` in the install folder.
+
+Build the installer again after changing kit files:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installer\build-installer.ps1
+```
+
+Silent install / uninstall (for scripting or tests):
+
+```powershell
+.\dist\DahlRotator-Setup.exe --silent --dir "$env:LOCALAPPDATA\Programs\Dahl Rotator"
+& "$env:LOCALAPPDATA\Programs\Dahl Rotator\uninstall.exe" --silent
+```
+
+## Quick start (portable kit)
 
 Run these from the kit folder (or prefix the script path with its full path).
 All paths are relative to where the kit lives, so the folder can be copied or
