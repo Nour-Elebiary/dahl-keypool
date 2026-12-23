@@ -6,7 +6,10 @@
 #   default    anonymous POST /tokens route (Dahl currently answers 403)
 #   -Once      run one top-up round and exit (useful for scripts/tests)
 #
-# Run from anywhere:  powershell -ExecutionPolicy Bypass -File D:\Rotator\new\harvest\run-harvest.ps1 -Accounts
+# Run from the kit folder or pass the full path to this script:
+#   powershell -ExecutionPolicy Bypass -File .\harvest\run-harvest.ps1 -Accounts
+# A first-layer dependency check runs before node is started and installs
+# anything missing (Node.js >= 20, npm, patchright, Chromium for -Accounts).
 param(
     [int]$MinLive = 4,
     [int]$MaxLive = 20,
@@ -17,7 +20,17 @@ param(
 )
 $ErrorActionPreference = "Continue"
 $here = $PSScriptRoot
+$kitRoot = Split-Path -Parent $here
 $fails = 0
+
+$ensure = Join-Path $kitRoot 'ensure-deps.ps1'
+if (-not (Test-Path -LiteralPath $ensure)) { Write-Host "missing $ensure"; exit 1 }
+if ($Accounts) { & $ensure -Role harvest -Browser } else { & $ensure -Role harvest }
+if ($LASTEXITCODE -ne 0) { Write-Host 'dependency check failed - harvester not started'; exit 1 }
+$nodeCmd = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $nodeCmd) { $nodeCmd = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1 }
+if (-not $nodeCmd) { Write-Host 'node not found after dependency setup'; exit 1 }
+$nodeExe = $nodeCmd.Source
 
 while ($true) {
     try {
@@ -39,8 +52,8 @@ while ($true) {
     }
 
     $want = [Math]::Min($MaxLive - [int]$s.live, 5)
-    if ($Accounts) { & node (Join-Path $here "signup.mjs") --count $want }
-    else { & node (Join-Path $here "harvest.mjs") --target $want --gap 25 }
+    if ($Accounts) { & $nodeExe (Join-Path $here "signup.mjs") --count $want }
+    else { & $nodeExe (Join-Path $here "harvest.mjs") --target $want --gap 25 }
 
     if ($LASTEXITCODE -eq 0) { $fails = 0 } else {
         $fails++

@@ -10,8 +10,8 @@ one, so a bad key never reaches the pool.
 
 | Route | Command | Use when |
 |---|---|---|
-| Anonymous (`POST /tokens`, no browser) | `node harvest.mjs --target 5` | Default in theory, but Dahl now answers `403` to scripted `POST /tokens` (Dec 2026). Not usable. |
-| Browser signup (recoverable) | `node signup.mjs --count 1` | **Working route.** Headed Chromium through Cloudflare Turnstile; allocates the 100M free grant and ingests the key. |
+| Anonymous (`POST /tokens`, no browser) | `node harvest\harvest.mjs --target 5` | Default in theory, but Dahl now answers `403` to scripted `POST /tokens` (Dec 2026). Not usable. |
+| Browser signup (recoverable) | `node harvest\signup.mjs --count 1` | **Working route.** Headed Chromium through Cloudflare Turnstile; allocates the 100M free grant and ingests the key. |
 
 `run-harvest.ps1 -Accounts` supervises the browser route: it reads `/status`,
 keeps `-MinLive` keys alive, stops at `-MaxLive`, and gives up after 3 failed
@@ -19,18 +19,19 @@ batches. Add `-Once` to run one top-up round and exit. Run it from any
 directory:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File D:\Rotator\new\harvest\run-harvest.ps1 -Accounts
+powershell -ExecutionPolicy Bypass -File .\harvest\run-harvest.ps1 -Accounts
 ```
 
-`signup.mjs` resolves `patchright` from `D:\Rotator\new\node_modules`
-(installed with `npm i patchright` and `npx patchright install chromium` in
-the rotator root) and saves each account's username/fingerprint/key in
-`D:\Rotator\new\accounts.json` so an account can be signed into again later.
-That file and `keys.incoming.txt` are secrets and are gitignored — never
-commit them.
+`run-harvest.ps1` (and `signup.mjs` when run directly) first checks Node.js >=
+20, npm, `patchright`, and the patchright Chromium browser, auto-installing
+anything missing before the browser is launched. `signup.mjs` saves each
+account's username/fingerprint/key in `accounts.json` at the kit root so an
+account can be signed into again later. That file and `keys.incoming.txt` are
+secrets and are gitignored — never commit them.
 
-Environment overrides: `ROTATOR_DIR` (default `D:\Rotator\new`),
-`ROTATOR_PORT` (default `8787`).
+`harvest.mjs` / `signup.mjs` derive the kit root from their own location (the
+parent of `harvest/`), so the folder can live anywhere. Environment overrides:
+`ROTATOR_DIR` (kit root), `ROTATOR_PORT` (default `8787`).
 
 ## Facts that drive the design
 

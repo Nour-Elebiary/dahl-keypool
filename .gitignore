@@ -16,8 +16,9 @@ rotator.err.log
 rotator.*.log
 STATE.md
 
-# installed dependencies
+# installed dependencies / portable toolchain
 node_modules/
+.tools/
 
 # untouched archive material
 Overriding/

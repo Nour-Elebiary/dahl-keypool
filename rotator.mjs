@@ -11,7 +11,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Readable, pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { requireNodeRuntime } from './ensure-deps.mjs';
 import { pruneOpencode } from './prune-opencode.mjs';
+
+requireNodeRuntime();
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BASE = 'https://inference.dahl.global';

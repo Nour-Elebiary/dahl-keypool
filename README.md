@@ -17,6 +17,8 @@ without knowing the pool exists. It has two independent parts in this one repo:
 ```
 rotator.mjs            the server (OpenAI-compatible /v1 on 127.0.0.1:8787)
 run-rotator.ps1        start / restart / stop the rotator detached, waits for /status
+ensure-deps.ps1        first-layer dependency bootstrap shared by both launchers
+ensure-deps.mjs        Node-side dependency checks/installs (npm packages, browser)
 mint.mjs, verify.mjs   build-time helpers (key minting, endpoint checks)
 prune-opencode.mjs     keeps exactly one dummy `dahl` credential in opencode auth
 run-loop.mjs, tasks.md original unattended task loop (still usable)
@@ -30,20 +32,52 @@ keys.incoming.txt      ingest queue (secret, gitignored)
 
 ## Quick start
 
+Run these from the kit folder (or prefix the script path with its full path).
+All paths are relative to where the kit lives, so the folder can be copied or
+cloned anywhere.
+
 ```powershell
 # 1. start (or restart) the rotator; waits until /status answers
-powershell -ExecutionPolicy Bypass -File D:\Rotator\new\run-rotator.ps1 -Restart
+powershell -ExecutionPolicy Bypass -File .\run-rotator.ps1 -Restart
 
 # 2. check the pool
 (Invoke-WebRequest http://127.0.0.1:8787/status -UseBasicParsing).Content
 
 # 3. optional: top up the pool (browser signup, visible Chromium window)
-powershell -ExecutionPolicy Bypass -File D:\Rotator\new\harvest\run-harvest.ps1 -Accounts
+powershell -ExecutionPolicy Bypass -File .\harvest\run-harvest.ps1 -Accounts
 ```
 
 `run-rotator.ps1` passes `ROTATOR_CAPACITY_RETRIES=14` (override with
 `-CapacityRetries N`) and `ROTATOR_PORT=8787` (override with `-Port`). To run it
 in the foreground instead: `node rotator.mjs` in this folder.
+
+## Dependencies (auto-installed)
+
+Both launchers run a first-layer dependency check (`ensure-deps.ps1`) before
+starting anything and install whatever is missing:
+
+- **Rotator**: PowerShell 5.1+ tooling, Node.js >= 20, npm.
+- **Harvester**: the above plus the `patchright` npm package and, with
+  `-Accounts`, the patchright Chromium browser. `undici` is installed on
+  demand if `proxies.txt` has entries.
+
+Missing Node.js is downloaded as a portable LTS build into `.tools/` (or via
+`winget` if the download fails) and prepended to the launcher's PATH, so no
+system-wide install is required. Missing npm packages and the browser are
+installed automatically with `npm ci`/`npm install` and
+`patchright install chromium`. Checks are idempotent and need internet only
+when something is actually missing. Direct `node` entrypoints (`rotator.mjs`,
+`harvest/harvest.mjs`, `harvest/signup.mjs`) also check the Node version and
+auto-install their package/browser dependencies.
+
+Run the check manually without starting anything (`-CheckOnly` never
+installs; drop it to install missing pieces):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\ensure-deps.ps1 -Role rotator
+powershell -ExecutionPolicy Bypass -File .\ensure-deps.ps1 -Role harvest -Browser
+powershell -ExecutionPolicy Bypass -File .\ensure-deps.ps1 -Role all -CheckOnly
+```
 
 ## Use it from any coding agent
 

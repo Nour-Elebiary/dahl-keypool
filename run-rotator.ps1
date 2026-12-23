@@ -2,9 +2,13 @@
 # The rotator is the only piece every coding agent needs: an OpenAI-compatible
 # endpoint on http://127.0.0.1:8787/v1 backed by the keys pooled in keys.json.
 #
-#   powershell -ExecutionPolicy Bypass -File D:\Rotator\new\run-rotator.ps1
-#   powershell -ExecutionPolicy Bypass -File D:\Rotator\new\run-rotator.ps1 -Restart
-#   powershell -ExecutionPolicy Bypass -File D:\Rotator\new\run-rotator.ps1 -Stop
+#   powershell -ExecutionPolicy Bypass -File .\run-rotator.ps1
+#   powershell -ExecutionPolicy Bypass -File .\run-rotator.ps1 -Restart
+#   powershell -ExecutionPolicy Bypass -File .\run-rotator.ps1 -Stop
+#
+# Run from the kit folder or pass the full path to this script. A first-layer
+# dependency check (ensure-deps.ps1) runs before node is started and installs
+# anything missing (PowerShell tooling, Node.js >= 20, npm).
 param(
     [int]$Port = 8787,
     [int]$CapacityRetries = 14,
@@ -33,9 +37,18 @@ if ($running.Count -gt 0 -and -not $Restart) {
 foreach ($p in $running) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
 if ($running.Count -gt 0) { Start-Sleep -Seconds 2 }
 
+$ensure = Join-Path $root 'ensure-deps.ps1'
+if (-not (Test-Path -LiteralPath $ensure)) { Write-Host "missing $ensure"; exit 1 }
+& $ensure -Role rotator
+if ($LASTEXITCODE -ne 0) { Write-Host 'dependency check failed - rotator not started'; exit 1 }
+$nodeCmd = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $nodeCmd) { $nodeCmd = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1 }
+if (-not $nodeCmd) { Write-Host 'node not found after dependency setup'; exit 1 }
+$nodeExe = $nodeCmd.Source
+
 $env:ROTATOR_CAPACITY_RETRIES = "$CapacityRetries"
 $env:ROTATOR_PORT = "$Port"
-Start-Process node -ArgumentList 'rotator.mjs' -WorkingDirectory $root -WindowStyle Hidden `
+Start-Process -FilePath $nodeExe -ArgumentList 'rotator.mjs' -WorkingDirectory $root -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $root 'rotator.log') `
     -RedirectStandardError (Join-Path $root 'rotator.err.log')
 

@@ -3,8 +3,13 @@
 // POST /tokens needs no auth and carries the same grant as a signup.
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { requireNodeRuntime, ensureUndiciPackage } from "../ensure-deps.mjs";
 
-const ROOT = process.env.ROTATOR_DIR || "D:\\Rotator\\new";
+requireNodeRuntime();
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = process.env.ROTATOR_DIR || path.resolve(HERE, "..");
 const BASE = "https://inference.dahl.global";
 const INBOX = path.join(ROOT, "keys.incoming.txt");
 const REJECTED = path.join(ROOT, "keys.rejected.txt");
@@ -34,6 +39,14 @@ try {
     .map((s) => s.trim()).filter((s) => s && !s.startsWith("#"));
 } catch {}
 if (!proxies.length) log("no proxies - going direct");
+if (proxies.length) {
+  try {
+    ensureUndiciPackage(ROOT, { required: true });
+  } catch (e) {
+    log(`dependency error: ${e.message}`);
+    process.exit(1);
+  }
+}
 
 const bad = new Set();
 const live = () => proxies.filter((p) => !bad.has(p));

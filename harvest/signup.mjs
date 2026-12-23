@@ -9,9 +9,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { requireNodeRuntime, ensureHarvestDeps } from "../ensure-deps.mjs";
 
-const ROOT = process.env.ROTATOR_DIR || "D:\\Rotator\\new";
+requireNodeRuntime();
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = process.env.ROTATOR_DIR || path.resolve(HERE, "..");
 const BASE = "https://inference.dahl.global";
 const PORT = process.env.ROTATOR_PORT || 8787;
 const ACCOUNTS = path.join(ROOT, "accounts.json");
@@ -28,6 +32,13 @@ const HEADED = !process.argv.includes("--headless");
 const PAUSE = process.argv.includes("--pause");
 const GAP = Number(arg("gap", 20));
 const JITTER = Number(arg("jitter", 8));
+
+try {
+  await ensureHarvestDeps(ROOT, { browser: true });
+} catch (e) {
+  console.error(`[deps] ERROR ${e.message}`);
+  process.exit(1);
+}
 
 let chromium;
 try {
@@ -60,15 +71,6 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const ADJ = ["swift", "quiet", "amber", "north", "crisp", "pale", "keen", "brisk"];
 const NOUN = ["herb", "spice", "seed", "leaf", "pod", "clove", "mint", "thyme"];
 const newName = () => `${pick(ADJ)}_${pick(NOUN)}_${Math.floor(Math.random() * 9000 + 1000)}`;
-
-if (!fs.existsSync(path.join(ROOT, "node_modules", "patchright"))) {
-  try {
-    const dir = path.join(ROOT, "node_modules");
-    if (!fs.existsSync(path.join(dir, "patchright"))) {
-      log("warning: patchright not found under ROTATOR_DIR/node_modules");
-    }
-  } catch {}
-}
 
 const browser = await chromium.launch({
   headless: !HEADED,
